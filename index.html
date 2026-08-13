@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dispatch Board — Delivery Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF0F3;
+    --panel:#FFFFFF;
+    --ink:#151922;
+    --ink-soft:#4B5262;
+    --line:#DDE1E7;
+    --amber:#E8A33D;
+    --amber-soft:#FCEED1;
+    --green:#2F9E68;
+    --green-soft:#DCF3E6;
+    --red:#D6472B;
+    --red-soft:#FBDFD8;
+    --blue:#3B6FA0;
+    --blue-soft:#DEEAF4;
+    --grey-soft:#E7E9ED;
+    --shadow: 0 1px 2px rgba(21,25,34,0.06), 0 8px 24px -12px rgba(21,25,34,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .disp{font-family:'Space Grotesk',sans-serif;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:var(--ink);
+    color:#EDEFF2;
+    padding:18px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky;
+    top:0;
+    z-index:50;
+    box-shadow:var(--shadow);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand .mark{
+    width:10px;height:10px;border-radius:2px;
+    background:var(--amber);
+    display:inline-block;
+    transform:rotate(45deg);
+  }
+  .brand h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:19px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .brand .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:#9AA2B1;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+  .clock{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:#9AA2B1;
+    text-align:right;
+  }
+  .clock b{color:#EDEFF2;font-size:13px;display:block;}
+
+  main{max-width:1280px;margin:0 auto;padding:26px 24px 60px;}
+
+  /* ---------- Stat strip ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:12px;
+    margin-bottom:26px;
+  }
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 16px 14px;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .stat::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+    background:var(--accent,var(--ink));
+  }
+  .stat .num{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:28px;
+    font-weight:700;
+    line-height:1;
+  }
+  .stat .lbl{
+    font-size:11px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    margin-top:6px;
+    font-weight:600;
+  }
+  .stat.total{--accent:#151922;}
+  .stat.delivered{--accent:var(--green);}
+  .stat.pending{--accent:var(--amber);}
+  .stat.missed{--accent:var(--red);}
+  .stat.resch{--accent:var(--blue);}
+  .stat.rate{--accent:#151922;}
+
+  /* ---------- Panel layout ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:1.05fr 1.6fr;
+    gap:18px;
+    align-items:start;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .panel-head{
+    padding:16px 20px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .panel-head h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    margin:0;
+    letter-spacing:0.3px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .panel-body{padding:18px 20px;}
+
+  /* ---------- Form ---------- */
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:11px;
+    font-weight:600;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    margin-bottom:5px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:7px;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    color:var(--ink);
+    background:#FBFBFC;
+    transition:border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:none;
+    border-color:var(--ink);
+    background:#fff;
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    padding:10px 16px;
+    border-radius:8px;
+    border:none;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .08s, opacity .15s;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--ink);color:#fff;}
+  .btn-primary:hover{opacity:0.88;}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+  .btn-ghost:hover{background:var(--grey-soft);}
+  .btn-danger{background:var(--red-soft);color:var(--red);}
+  .btn-full{width:100%;margin-top:6px;}
+  .form-actions{display:flex;gap:8px;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .toolbar input[type=text]{
+    padding:8px 12px;
+    border:1px solid var(--line);
+    border-radius:7px;
+    font-size:13px;
+    width:190px;
+    background:#FBFBFC;
+  }
+  .toolbar select{
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:7px;
+    font-size:13px;
+    background:#FBFBFC;
+  }
+  .chip{
+    font-size:11px;
+    font-weight:600;
+    padding:5px 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  /* ---------- Table ---------- */
+  .tbl-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:12.8px;}
+  thead th{
+    text-align:left;
+    padding:10px 12px;
+    background:#F7F8FA;
+    color:var(--ink-soft);
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    font-weight:700;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:11px 12px;
+    border-bottom:1px solid #EEF0F3;
+    vertical-align:top;
+    color:var(--ink);
+  }
+  tbody tr:hover{background:#FAFAFB;}
+  .awb{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;}
+  .badge{
+    display:inline-block;
+    font-size:10.5px;
+    font-weight:700;
+    padding:4px 9px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  .b-delivered{background:var(--green-soft);color:var(--green);}
+  .b-pending{background:var(--amber-soft);color:#93691E;}
+  .b-missed{background:var(--red-soft);color:var(--red);}
+  .b-resch{background:var(--blue-soft);color:var(--blue);}
+  .b-out{background:#EAE6FB;color:#5B3FBF;}
+  .b-cancel, .b-return{background:var(--grey-soft);color:var(--ink-soft);}
+  .row-actions{display:flex;gap:6px;}
+  .icon-btn{
+    background:none;border:none;cursor:pointer;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:3px 5px;
+    border-radius:5px;
+  }
+  .icon-btn:hover{background:var(--grey-soft);color:var(--ink);}
+  .empty{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--ink-soft);
+    font-size:13.5px;
+  }
+  .empty .big{font-size:32px;display:block;margin-bottom:8px;}
+
+  footer{
+    max-width:1280px;margin:0 auto;padding:0 24px 40px;
+    color:var(--ink-soft);
+    font-size:11.5px;
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  @media (max-width:980px){
+    .stats{grid-template-columns:repeat(3,1fr);}
+    .grid{grid-template-columns:1fr;}
+    .row2{grid-template-columns:1fr;}
+  }
+  @media (max-width:600px){
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .topbar{padding:14px 16px;}
+    main{padding:18px 12px 40px;}
+  }
+
+  ::selection{background:var(--amber-soft);}
+  a{color:inherit;}
+
+  .toast{
+    position:fixed;
+    bottom:22px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff;
+    padding:11px 20px; border-radius:8px;
+    font-size:13px; font-weight:600;
+    box-shadow:var(--shadow);
+    opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .2s;
+    z-index:100;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .stamp{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:10px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:#B8BEC9;
+  }
+
+  /* ---------- Login gate ---------- */
+  #loginGate{
+    position:fixed; inset:0;
+    background:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    z-index:200;
+  }
+  .login-card{
+    background:var(--panel);
+    border-radius:14px;
+    padding:34px 32px;
+    width:100%;
+    max-width:340px;
+    box-shadow:0 20px 60px -20px rgba(0,0,0,0.5);
+  }
+  .login-card .mark{
+    width:12px;height:12px;border-radius:2px;
+    background:var(--amber);
+    display:inline-block;
+    transform:rotate(45deg);
+    margin-bottom:14px;
+  }
+  .login-card h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:20px;
+    margin:0 0 4px;
+  }
+  .login-card p{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:0 0 20px;
+  }
+  .login-error{
+    background:var(--red-soft); color:var(--red);
+    font-size:12px; font-weight:600;
+    padding:9px 12px; border-radius:7px;
+    margin-bottom:14px;
+    display:none;
+  }
+  #appRoot{display:none;}
+  .logout-btn{
+    background:none; border:none; color:#9AA2B1;
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    cursor:pointer; text-decoration:underline;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN GATE -->
+<div id="loginGate">
+  <div class="login-card">
+    <span class="mark"></span>
+    <h2>Dispatch Board</h2>
+    <p>Team login se hi delivery records dekh/edit kar sakte ho.</p>
+    <div class="login-error" id="loginError"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="team@example.com" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Log in</button>
+    </form>
+  </div>
+</div>
+
+<div id="appRoot">
+
+<div class="topbar">
+  <div class="brand">
+    <span class="mark"></span>
+    <div>
+      <h1>Dispatch Board</h1>
+    </div>
+    <span class="tag">Delivery Tracker</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:18px;">
+    <div id="syncStatus" style="display:flex; align-items:center; gap:7px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:#9AA2B1;">
+      <span id="syncDot" style="width:8px;height:8px;border-radius:50%;background:#9AA2B1;display:inline-block;"></span>
+      <span id="syncLabel">Connecting…</span>
+    </div>
+    <div class="clock">
+      <b id="clockTime">--:--:--</b>
+      <span id="clockDate">-- --- ----</span>
+    </div>
+    <button class="logout-btn" id="logoutBtn">Log out</button>
+  </div>
+</div>
+
+<main>
+
+  <div class="stats" id="statsStrip"></div>
+
+  <div class="grid">
+
+    <!-- ENTRY FORM -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="formTitle">New Entry</h2>
+        <span class="stamp">Manifest</span>
+      </div>
+      <div class="panel-body">
+        <form id="entryForm">
+          <input type="hidden" id="entryId">
+          <div class="row2">
+            <div class="field">
+              <label for="awb">Order / AWB No.</label>
+              <input type="text" id="awb" placeholder="AWB100234" required>
+            </div>
+            <div class="field">
+              <label for="mobile">Mobile No.</label>
+              <input type="text" id="mobile" placeholder="98765 43210" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="customer">Customer Name</label>
+            <input type="text" id="customer" placeholder="Ramesh Kumar" required>
+          </div>
+          <div class="field">
+            <label for="address">Address</label>
+            <textarea id="address" rows="2" placeholder="House no., street, area, city"></textarea>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="ddate">Delivery Date</label>
+              <input type="date" id="ddate" required>
+            </div>
+            <div class="field">
+              <label for="dslot">Time Slot</label>
+              <input type="text" id="dslot" placeholder="10 AM – 12 PM">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="dboy">Delivery Boy</label>
+              <input type="text" id="dboy" placeholder="Suresh">
+            </div>
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status">
+                <option>Pending</option>
+                <option>Out for Delivery</option>
+                <option>Delivered</option>
+                <option>Appointment Missed</option>
+                <option>Rescheduled</option>
+                <option>Cancelled</option>
+                <option>Returned</option>
+              </select>
+            </div>
+          </div>
+          <div id="missBlock" class="row2" style="display:none;">
+            <div class="field">
+              <label for="missReason">Appointment Miss Reason</label>
+              <input type="text" id="missReason" placeholder="Customer not available">
+            </div>
+            <div class="field">
+              <label for="nextAttempt">Next Attempt Date</label>
+              <input type="date" id="nextAttempt">
+            </div>
+          </div>
+          <div class="field">
+            <label for="remarks">Remarks</label>
+            <input type="text" id="remarks" placeholder="Any note about this delivery">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-full" id="saveBtn">Add Entry</button>
+            <button type="button" class="btn btn-ghost" id="cancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="panel">
+      <div class="panel-head" style="flex-wrap:wrap; gap:10px;">
+        <h2>Delivery Log</h2>
+        <div class="toolbar">
+          <input type="text" id="searchBox" placeholder="Search AWB, name, mobile…">
+          <select id="sortSel">
+            <option value="date_desc">Newest date first</option>
+            <option value="date_asc">Oldest date first</option>
+            <option value="name">Customer A–Z</option>
+          </select>
+          <button class="btn btn-ghost" id="exportBtn" title="Download CSV">Export CSV</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding-top:12px;">
+        <div class="toolbar" id="statusFilters" style="margin-bottom:14px;"></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>AWB</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Delivery Boy</th>
+                <th>Status</th>
+                <th>Remarks</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <div class="empty" id="emptyState" style="display:none;">
+            <span class="big">📭</span>
+            No entries yet — add your first delivery on the left.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <span>Data stored locally in this browser · nothing leaves your device</span>
+  <span id="countFooter">0 entries</span>
+</footer>
+
+</div><!-- /#appRoot -->
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* =========================================================================
+   FIREBASE SETUP — paste your own project's config here.
+   See README.md "GitHub par live karna" section for how to get this.
+   ========================================================================= */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, onSnapshot, doc,
+  addDoc, updateDoc, deleteDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY_HERE",
+  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_YOUR_SENDER_ID",
+  appId: "PASTE_YOUR_APP_ID"
+};
+
+let db, entriesCol, auth, firebaseReady = false;
+try{
+  if(!String(firebaseConfig.apiKey).startsWith("PASTE_")){
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    entriesCol = collection(db, "deliveries");
+    auth = getAuth(app);
+    firebaseReady = true;
+  }
+}catch(err){
+  console.error("Firebase init failed:", err);
+}
+
+function setSyncStatus(state){
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  if(state === "live"){
+    dot.style.background = "#2F9E68";
+    label.textContent = "Live — syncing to everyone";
+  } else if(state === "local"){
+    dot.style.background = "#E8A33D";
+    label.textContent = "Local only — not connected";
+  } else if(state === "error"){
+    dot.style.background = "#D6472B";
+    label.textContent = "Sync error — check config";
+  } else {
+    dot.style.background = "#9AA2B1";
+    label.textContent = "Connecting…";
+  }
+}
+
+/* ---------------- Local fallback storage (used only if Firebase isn't configured) ---------------- */
+const STORAGE_KEY = "dispatch_board_entries_v1";
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveLocal(list){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+let entries = [];
+let activeFilter = "All";
+
+function cryptoId(){
+  return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+
+/* ---------------- Login gate elements ---------------- */
+const loginGate = document.getElementById('loginGate');
+const appRoot = document.getElementById('appRoot');
+const loginForm = document.getElementById('loginForm');
+const loginError = document.getElementById('loginError');
+const loginBtn = document.getElementById('loginBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+
+function showApp(){
+  loginGate.style.display = "none";
+  appRoot.style.display = "block";
+}
+function showLogin(msg){
+  appRoot.style.display = "none";
+  loginGate.style.display = "flex";
+  if(msg){
+    loginError.textContent = msg;
+    loginError.style.display = "block";
+  } else {
+    loginError.style.display = "none";
+  }
+}
+
+let unsubscribeSnapshot = null;
+
+function startDataSync(){
+  setSyncStatus("connecting");
+  unsubscribeSnapshot = onSnapshot(entriesCol, (snap)=>{
+    entries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    entries.sort((a,b)=> (b.createdAtMs||0) - (a.createdAtMs||0));
+    setSyncStatus("live");
+    renderAll();
+  }, (err)=>{
+    console.error(err);
+    setSyncStatus("error");
+  });
+}
+
+/* ---------------- Wire up data layer ---------------- */
+if(firebaseReady){
+  onAuthStateChanged(auth, (user)=>{
+    if(user){
+      showApp();
+      if(!unsubscribeSnapshot) startDataSync();
+    } else {
+      if(unsubscribeSnapshot){ unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+      entries = [];
+      showLogin();
+    }
+  });
+
+  loginForm.addEventListener('submit', async (ev)=>{
+    ev.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Logging in…";
+    try{
+      await signInWithEmailAndPassword(auth, email, password);
+      loginError.style.display = "none";
+    }catch(err){
+      console.error(err);
+      let msg = "Login failed — email ya password galat hai.";
+      if(err.code === "auth/too-many-requests") msg = "Bahut zyada attempts — thodi der baad try karo.";
+      loginError.textContent = msg;
+      loginError.style.display = "block";
+    }
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Log in";
+  });
+
+  logoutBtn.addEventListener('click', async ()=>{
+    await signOut(auth);
+  });
+
+} else {
+  // No Firebase configured at all — skip login gate entirely, run local-only.
+  logoutBtn.style.display = "none";
+  showApp();
+  setSyncStatus("local");
+  entries = loadLocal();
+  if(entries.length === 0){
+    const today = new Date();
+    const iso = (d) => d.toISOString().slice(0,10);
+    const d1 = new Date(today); d1.setDate(d1.getDate()-1);
+    const d2 = new Date(today);
+    entries = [
+      {
+        id: cryptoId(), awb:"AWB100234", customer:"Ramesh Kumar", mobile:"9876543210",
+        address:"12, MG Road, Delhi", ddate: iso(d1), dslot:"10 AM – 12 PM",
+        dboy:"Suresh", status:"Appointment Missed", missReason:"Customer not available at address",
+        nextAttempt: iso(d2), remarks:"Reschedule call done", createdAtMs: Date.now()
+      },
+      {
+        id: cryptoId(), awb:"AWB100235", customer:"Priya Sharma", mobile:"9123456780",
+        address:"45, Park Street, Mumbai", ddate: iso(d2), dslot:"2 PM – 4 PM",
+        dboy:"Anil", status:"Delivered", missReason:"", nextAttempt:"",
+        remarks:"Delivered on time", createdAtMs: Date.now()
+      }
+    ];
+    saveLocal(entries);
+  }
+  renderAll();
+}
+
+/* ---------------- Status meta ---------------- */
+const STATUS_META = {
+  "Pending":            {cls:"b-pending"},
+  "Out for Delivery":   {cls:"b-out"},
+  "Delivered":          {cls:"b-delivered"},
+  "Appointment Missed": {cls:"b-missed"},
+  "Rescheduled":        {cls:"b-resch"},
+  "Cancelled":          {cls:"b-cancel"},
+  "Returned":           {cls:"b-return"}
+};
+const FILTER_STATUSES = ["All","Pending","Out for Delivery","Delivered","Appointment Missed","Rescheduled","Cancelled","Returned"];
+
+/* ---------------- Clock ---------------- */
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-IN',{hour12:true});
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('en-IN',{weekday:'short', day:'2-digit', month:'short', year:'numeric'});
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+/* ---------------- Form: show/hide miss block ---------------- */
+const statusSel = document.getElementById('status');
+const missBlock = document.getElementById('missBlock');
+function syncMissBlock(){
+  missBlock.style.display = statusSel.value === "Appointment Missed" ? "grid" : "none";
+}
+statusSel.addEventListener('change', syncMissBlock);
+syncMissBlock();
+
+/* default date = today */
+document.getElementById('ddate').value = new Date().toISOString().slice(0,10);
+
+/* ---------------- Render stats ---------------- */
+function renderStats(){
+  const total = entries.length;
+  const count = (s) => entries.filter(e=>e.status===s).length;
+  const delivered = count("Delivered");
+  const pending = count("Pending") + count("Out for Delivery");
+  const missed = count("Appointment Missed");
+  const resch = count("Rescheduled");
+  const rate = total ? Math.round((delivered/total)*100) : 0;
+
+  const cards = [
+    {cls:"total", num: total, lbl:"Total Entries"},
+    {cls:"delivered", num: delivered, lbl:"Delivered"},
+    {cls:"pending", num: pending, lbl:"Pending / Out"},
+    {cls:"missed", num: missed, lbl:"Appt. Missed"},
+    {cls:"resch", num: resch, lbl:"Rescheduled"},
+    {cls:"rate", num: rate + "%", lbl:"Success Rate"}
+  ];
+  document.getElementById('statsStrip').innerHTML = cards.map(c=>`
+    <div class="stat ${c.cls}">
+      <div class="num">${c.num}</div>
+      <div class="lbl">${c.lbl}</div>
+    </div>
+  `).join('');
+}
+
+/* ---------------- Render filters ---------------- */
+function renderFilters(){
+  document.getElementById('statusFilters').innerHTML = FILTER_STATUSES.map(s=>`
+    <button type="button" class="chip ${s===activeFilter?'active':''}" data-status="${s}">${s}</button>
+  `).join('');
+  document.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      activeFilter = chip.dataset.status;
+      renderFilters();
+      renderTable();
+    });
+  });
+}
+
+/* ---------------- Render table ---------------- */
+function fmtDate(iso){
+  if(!iso) return "—";
+  const d = new Date(iso + "T00:00:00");
+  if(isNaN(d)) return iso;
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function renderTable(){
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  const sortMode = document.getElementById('sortSel').value;
+
+  let rows = entries.filter(e=>{
+    const matchStatus = activeFilter === "All" || e.status === activeFilter;
+    const hay = (e.awb+" "+e.customer+" "+e.mobile).toLowerCase();
+    const matchSearch = !q || hay.includes(q);
+    return matchStatus && matchSearch;
+  });
+
+  rows.sort((a,b)=>{
+    if(sortMode === "date_desc") return (b.ddate||"").localeCompare(a.ddate||"");
+    if(sortMode === "date_asc") return (a.ddate||"").localeCompare(b.ddate||"");
+    if(sortMode === "name") return (a.customer||"").localeCompare(b.customer||"");
+    return 0;
+  });
+
+  const tbody = document.getElementById('tbody');
+  const emptyState = document.getElementById('emptyState');
+
+  if(rows.length === 0){
+    tbody.innerHTML = "";
+    emptyState.style.display = "block";
+  } else {
+    emptyState.style.display = "none";
+    tbody.innerHTML = rows.map(e=>{
+      const meta = STATUS_META[e.status] || {cls:"b-pending"};
+      return `
+        <tr>
+          <td class="awb">${escapeHtml(e.awb)}</td>
+          <td>
+            <div style="font-weight:600;">${escapeHtml(e.customer)}</div>
+            <div style="color:var(--ink-soft); font-size:11.5px;">${escapeHtml(e.mobile||'')}</div>
+          </td>
+          <td>${fmtDate(e.ddate)}${e.dslot ? `<div style="color:var(--ink-soft); font-size:11px;">${escapeHtml(e.dslot)}</div>`:''}</td>
+          <td>${escapeHtml(e.dboy||'—')}</td>
+          <td><span class="badge ${meta.cls}">${escapeHtml(e.status)}</span>
+            ${e.status==="Appointment Missed" && e.missReason ? `<div style="color:var(--red); font-size:11px; margin-top:4px; max-width:160px;">${escapeHtml(e.missReason)}</div>`:''}
+          </td>
+          <td style="max-width:200px; color:var(--ink-soft);">${escapeHtml(e.remarks||'—')}</td>
+          <td>
+            <div class="row-actions">
+              <button class="icon-btn" title="Edit" data-edit="${e.id}">✎</button>
+              <button class="icon-btn" title="Delete" data-del="${e.id}">🗑</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('countFooter').textContent = `${entries.length} ${entries.length===1?'entry':'entries'} total · ${rows.length} shown`;
+
+  tbody.querySelectorAll('[data-edit]').forEach(btn=>{
+    btn.addEventListener('click', ()=> startEdit(btn.dataset.edit));
+  });
+  tbody.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', ()=> deleteEntry(btn.dataset.del));
+  });
+}
+
+function escapeHtml(str){
+  return String(str||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------------- CRUD ---------------- */
+const form = document.getElementById('entryForm');
+const saveBtn = document.getElementById('saveBtn');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+const formTitle = document.getElementById('formTitle');
+
+form.addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const id = document.getElementById('entryId').value;
+  const data = {
+    awb: document.getElementById('awb').value.trim(),
+    customer: document.getElementById('customer').value.trim(),
+    mobile: document.getElementById('mobile').value.trim(),
+    address: document.getElementById('address').value.trim(),
+    ddate: document.getElementById('ddate').value,
+    dslot: document.getElementById('dslot').value.trim(),
+    dboy: document.getElementById('dboy').value.trim(),
+    status: document.getElementById('status').value,
+    missReason: document.getElementById('missReason').value.trim(),
+    nextAttempt: document.getElementById('nextAttempt').value,
+    remarks: document.getElementById('remarks').value.trim()
+  };
+
+  saveBtn.disabled = true;
+  try{
+    if(firebaseReady){
+      if(id){
+        await updateDoc(doc(db, "deliveries", id), data);
+        showToast("Entry updated");
+      } else {
+        await addDoc(entriesCol, {...data, createdAtMs: Date.now(), createdAt: serverTimestamp()});
+        showToast("Entry added");
+      }
+      // onSnapshot listener will re-render automatically
+    } else {
+      if(id){
+        const idx = entries.findIndex(e=>e.id===id);
+        if(idx>-1) entries[idx] = {...entries[idx], ...data};
+        showToast("Entry updated (local only)");
+      } else {
+        entries.unshift({id: cryptoId(), createdAtMs: Date.now(), ...data});
+        showToast("Entry added (local only)");
+      }
+      saveLocal(entries);
+      renderAll();
+    }
+    resetForm();
+  }catch(err){
+    console.error(err);
+    showToast("Something went wrong — check connection");
+  }
+  saveBtn.disabled = false;
+});
+
+function startEdit(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById('entryId').value = e.id;
+  document.getElementById('awb').value = e.awb;
+  document.getElementById('customer').value = e.customer;
+  document.getElementById('mobile').value = e.mobile;
+  document.getElementById('address').value = e.address;
+  document.getElementById('ddate').value = e.ddate;
+  document.getElementById('dslot').value = e.dslot;
+  document.getElementById('dboy').value = e.dboy;
+  document.getElementById('status').value = e.status;
+  document.getElementById('missReason').value = e.missReason || '';
+  document.getElementById('nextAttempt').value = e.nextAttempt || '';
+  document.getElementById('remarks').value = e.remarks || '';
+  syncMissBlock();
+  formTitle.textContent = "Edit Entry";
+  saveBtn.textContent = "Save Changes";
+  cancelEditBtn.style.display = "inline-flex";
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function resetForm(){
+  form.reset();
+  document.getElementById('entryId').value = "";
+  document.getElementById('ddate').value = new Date().toISOString().slice(0,10);
+  syncMissBlock();
+  formTitle.textContent = "New Entry";
+  saveBtn.textContent = "Add Entry";
+  cancelEditBtn.style.display = "none";
+}
+cancelEditBtn.addEventListener('click', resetForm);
+
+async function deleteEntry(id){
+  if(!confirm("Delete this entry? This can't be undone.")) return;
+  try{
+    if(firebaseReady){
+      await deleteDoc(doc(db, "deliveries", id));
+      showToast("Entry deleted");
+      // onSnapshot listener will re-render automatically
+    } else {
+      entries = entries.filter(e=>e.id!==id);
+      saveLocal(entries);
+      showToast("Entry deleted (local only)");
+      renderAll();
+    }
+  }catch(err){
+    console.error(err);
+    showToast("Couldn't delete — check connection");
+  }
+}
+
+/* ---------------- Search / sort ---------------- */
+document.getElementById('searchBox').addEventListener('input', renderTable);
+document.getElementById('sortSel').addEventListener('change', renderTable);
+
+/* ---------------- Export CSV ---------------- */
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const headers = ["AWB","Customer","Mobile","Address","Delivery Date","Time Slot","Delivery Boy","Status","Miss Reason","Next Attempt","Remarks"];
+  const lines = [headers.join(",")];
+  entries.forEach(e=>{
+    const row = [e.awb,e.customer,e.mobile,e.address,e.ddate,e.dslot,e.dboy,e.status,e.missReason,e.nextAttempt,e.remarks]
+      .map(v => `"${String(v||'').replace(/"/g,'""')}"`);
+    lines.push(row.join(","));
+  });
+  const blob = new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `delivery-log-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ---------------- Toast ---------------- */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+/* ---------------- Init ---------------- */
+function renderAll(){
+  renderStats();
+  renderFilters();
+  renderTable();
+}
+</script>
+</body>
+</html>
